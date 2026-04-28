@@ -1,54 +1,51 @@
-# cobru_ai — нейросеть на Rust + COBOL
+# cobru_ai
 
-Учебный проект: обучаемая нейросеть, в которой обе части пайплайна делают
-реальную работу.
+> Обучаемая нейросеть на двух языках — где **Rust обучает**, **COBOL делает инференс**, и обе стороны выполняют реальную математическую работу.
 
-- **Rust** — вычислительное ядро: матричные операции, обратное распространение
-  ошибки, обучение (SGD/Adam, MSE/CrossEntropy, Sigmoid/Softmax).
-- **COBOL (GnuCOBOL)** — препроцессинг данных и инференс на обученных весах
-  (forward pass в `COMP-2`, классификация с argmax и confusion-matrix через
-  REPORT SECTION).
-
-Языки общаются строго через бинарные файлы (`processed_*.bin`, `weights.bin`)
-с `"CRAI"`-magic и версией формата.
-
-## Что внутри
-
-| Документ | О чём |
-|---|---|
-| [`CLAUDE.md`](CLAUDE.md) | Архитектура, форматы файлов, журнал реализации и журнал изменений. **Главный документ проекта.** |
-| [`ROADMAP.md`](ROADMAP.md) | План развития (Phase 0…3) и критерии готовности. |
-
-## Быстрый старт
-
-Требуется: `rustc` 1.80+, `cobc` (GnuCOBOL) 3.x, `curl`, `gunzip`, bash.
+## TL;DR
 
 ```bash
-# 1. XOR end-to-end (10 секунд):
-bash scripts/run_xor.sh
-
-# 2. MNIST end-to-end на subset для итерации (~1 минута):
-bash scripts/run_mnist.sh 1000
-
-# 3. MNIST на полных 60 000 / 10 000 — accuracy ≥ 95% (~17 минут,
-#    из них Rust 27 секунд, COBOL inference 16 минут):
-bash scripts/run_mnist.sh
+git clone <url> cobru_ai && cd cobru_ai
+bash scripts/run_xor.sh      # XOR end-to-end за ~10 секунд
+bash scripts/run_mnist.sh    # MNIST → ~97.5 % test accuracy за ~17 минут
 ```
 
-Прямой доступ к Rust CLI:
+## Что это и зачем
 
-```bash
-cd rust
-cargo run --release -- check-grad           # проверка backprop
-cargo run --release -- train-mnist 20 128   # тренировка MNIST
-cargo test --release                        # 15 unit-тестов
-```
+`cobru_ai` — учебный проект, в котором:
 
-## Текущие результаты
+- **Rust** реализует ядро обучения: матричные операции вручную (без `ndarray`/`tch`/etc.), обратное распространение ошибки вручную, оптимизаторы SGD и Adam.
+- **COBOL** делает препроцессинг данных и инференс: парсит сырые файлы, считает forward pass на `COMP-2` арифметике, генерирует отчёты через REPORT SECTION.
+- Между языками нет ни FFI, ни pipes — только **бинарные файлы** с magic `"CRAI"` и версией формата.
 
-- **XOR** (2→4→1, sigmoid, MSE, SGD): loss ≈ 2.6e-4 за 10 000 эпох, все 4
-  предсказания корректны.
-- **MNIST** (784→128→10, sigmoid+softmax, cross-entropy, Adam): test accuracy
-  **97.59 %** (Rust) / **97.58 %** (COBOL inference) на 20 эпохах за 27 секунд.
+Цель — глубокое понимание архитектуры нейросетей через нестандартные ограничения. Не SOTA, не production, но **обе стороны делают реальную работу** на двух разных задачах:
 
-Подробности и формулы — в `CLAUDE.md`.
+| Задача | Архитектура | Loss | Optimizer | Test accuracy |
+|---|---|---|---|---|
+| XOR | 2 → 4 → 1 (sigmoid) | MSE | SGD | 100 % |
+| MNIST | 784 → 128 → 10 (sigmoid + softmax) | Cross-entropy | Adam | **97.59 % (Rust) / 97.58 % (COBOL)** |
+
+## Документация
+
+Подробная документация в папке [`readme/`](readme/):
+
+- 📖 [**О проекте**](readme/01-about.md) — что это, зачем, характеристики, чего НЕТ
+- 🏗️ [**Архитектура**](readme/02-architecture.md) — пайплайн, форматы файлов, backprop в одной картинке
+- 🚀 [**Гайд по использованию**](readme/03-usage.md) — установка, все CLI-команды, сценарии, отладка
+
+Дополнительно в корне:
+
+- [`CLAUDE.md`](CLAUDE.md) — техническая память проекта: журнал реализации и журнал изменений (главный документ для maintainer'ов)
+- [`ROADMAP.md`](ROADMAP.md) — план развития с критериями готовности
+
+## Что вам понадобится
+
+- Rust 1.80+ (`rustup install stable`)
+- GnuCOBOL 3.x (`brew install gnu-cobol` / `apt install gnucobol`)
+- bash, curl, gunzip
+
+Подробнее в [`readme/03-usage.md`](readme/03-usage.md).
+
+## Лицензия
+
+Учебный проект. Используйте свободно с указанием авторства.
